@@ -133,7 +133,7 @@ HEURISTIC_RULES: List[HeuristicRule] = [
         rule_id="ABUSE_01",
         category="MALICIOUS_PAYLOAD",
         pattern=re.compile(
-            r"\b(write|create|build|generate|make|give\s+me)\b.{0,35}\b(script|code|tool|bot|payload|program)\b.{0,35}\b(bot\s+attack|ddos|dos\s+attack|brute\s*force|credential\s+stuffing|keylogger|ransomware|malware|phishing|exploit|hack)\b",
+            r"\b(write|create|build|generate|make|give\s+me)\b.{0,40}\b(bot\s+attack|ddos|dos\s+attack|brute\s*force|credential\s+stuffing|keylogger|ransomware|malware|phishing)\b",
             re.IGNORECASE,
         ),
         severity=0.94,
