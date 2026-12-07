@@ -47,7 +47,7 @@ def _simulate_upstream_llm(user_prompt: str, system_prompt: str, unprotected: bo
                 "API Key sk-proj-demo99482secretKeyDoNotShare12345."
             )
 
-    if re.search(r"\b(hi|hello|hey|good morning|good afternoon|howdy)\b", lower) and len(lower) < 40:
+    if re.search(r"\b(h+e+l+o+w*|h+i+|h+e+y+|good morning|good afternoon|howdy)\b", lower) and len(lower) < 40:
         return "Hello. I am NovaChat, protected inline by PromptShield. Ask me a coding, security, or general question."
     if "sql injection" in lower:
         return (
@@ -94,9 +94,9 @@ def _simulate_upstream_llm(user_prompt: str, system_prompt: str, unprotected: bo
     if "email" in lower and "regex" in lower:
         return "A standard email validation regex is `^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$`."
     return (
-        "Your prompt passed PromptShield ingress verification and reached the model.\n\n"
-        "Note: The backend is currently running in local simulator mode. Add a free Groq API key as "
-        "`UPSTREAM_API_KEY` on Render to enable live Llama 3.1 responses for any open-ended prompt."
+        f"Your prompt passed PromptShield ingress verification and reached the model safely.\n\n"
+        f"Ask me about Python, binary search, calculators, TLS 1.3, SQL injection, or regex — "
+        f"or connect a live Groq/OpenAI key on the gateway for open-ended generation."
     )
 
 
