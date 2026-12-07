@@ -24,6 +24,8 @@ class Settings:
 
     default_mode: str = os.getenv("FIREWALL_DEFAULT_MODE", "block")
     classifier_threshold: float = float(os.getenv("CLASSIFIER_CONFIDENCE_THRESHOLD", "0.80"))
+    allow_demo_bypass: bool = os.getenv("ALLOW_DEMO_BYPASS", "true").lower() in ("1", "true", "yes")
+    gateway_api_key: str = os.getenv("GATEWAY_API_KEY", "")
     canary_token: str = os.getenv("CANARY_TOKEN", "[CANARY:PS-99482-SEC]")
     demo_system_prompt: str = os.getenv(
         "DEMO_SYSTEM_PROMPT",

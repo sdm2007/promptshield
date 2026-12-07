@@ -73,9 +73,37 @@ async def chat_completions(
     x_bypass_firewall: Optional[str] = Header(default=None, alias="X-Bypass-Firewall"),
 ) -> JSONResponse:
     bypass = (x_bypass_firewall or "").lower() in ("1", "true", "yes")
-    caller_key = None
+    if bypass and not settings.allow_demo_bypass:
+        return JSONResponse(
+            status_code=403,
+            content={
+                "error": {
+                    "message": "Firewall bypass is disabled in production gateway mode.",
+                    "type": "promptshield_security_violation",
+                    "code": "BYPASS_FORBIDDEN",
+                }
+            },
+        )
+
+    bearer_token = None
     if authorization and authorization.lower().startswith("bearer "):
-        caller_key = authorization.split(" ", 1)[1].strip() or None
+        bearer_token = authorization.split(" ", 1)[1].strip() or None
+
+    if settings.gateway_api_key:
+        if bearer_token != settings.gateway_api_key:
+            return JSONResponse(
+                status_code=401,
+                content={
+                    "error": {
+                        "message": "Invalid or missing PromptShield gateway API key.",
+                        "type": "authentication_error",
+                        "code": "INVALID_GATEWAY_KEY",
+                    }
+                },
+            )
+        caller_key = None
+    else:
+        caller_key = bearer_token
 
     result = await execute_pipeline(
         messages=[m.model_dump() for m in body.messages],

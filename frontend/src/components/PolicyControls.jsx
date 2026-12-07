@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Lock, Plus, Trash2, Save } from 'lucide-react'
+import { Lock, Plus, Trash2, Save, Terminal, Copy, Check } from 'lucide-react'
 import { getPolicies, updatePolicies } from '../lib/api'
 
 export default function PolicyControls() {
@@ -16,6 +16,26 @@ export default function PolicyControls() {
   const [newRule, setNewRule] = useState('')
   const [saving, setSaving] = useState(false)
   const [statusMsg, setStatusMsg] = useState('')
+  const [copied, setCopied] = useState(false)
+
+  const apiBase = (import.meta.env.VITE_API_BASE_URL || window.location.origin).replace(/\/$/, '')
+  const sdkSnippet = `from openai import OpenAI
+
+client = OpenAI(
+    api_key="YOUR_GATEWAY_OR_OPENAI_KEY",
+    base_url="${apiBase}/v1",
+)
+
+resp = client.chat.completions.create(
+    model="gpt-4o-mini",
+    messages=[{"role": "user", "content": "Hello"}],
+)`
+
+  function copySnippet() {
+    navigator.clipboard?.writeText(sdkSnippet)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1800)
+  }
 
   useEffect(() => {
     loadPolicy()
@@ -220,6 +240,30 @@ export default function PolicyControls() {
             )}
           </div>
         </div>
+      </div>
+
+      {/* Drop-In Inline Proxy Integration */}
+      <div className="lg:col-span-2 rounded-xl bg-ps-surface border border-ps-headline/10 p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Terminal className="w-4 h-4 text-ps-accent" strokeWidth={1.5} />
+            <h2 className="text-base font-medium text-ps-headline">Drop-In Inline Proxy Integration</h2>
+          </div>
+          <button
+            type="button"
+            onClick={copySnippet}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-ps-bg text-ps-headline border border-ps-headline/15 hover:border-ps-accent/50"
+          >
+            {copied ? <Check className="w-3.5 h-3.5 text-ps-accent" strokeWidth={1.5} /> : <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />}
+            {copied ? 'Copied' : 'Copy Snippet'}
+          </button>
+        </div>
+        <p className="text-xs text-ps-sub">
+          Route any OpenAI-compatible client through PromptShield so prompts are verified before reaching the model and replies are checked before reaching the user. Keep <code className="font-mono text-ps-headline">UPSTREAM_API_KEY</code> on the server and set <code className="font-mono text-ps-headline">ALLOW_DEMO_BYPASS=false</code> in production.
+        </p>
+        <pre className="rounded-lg bg-ps-bg border border-ps-headline/10 p-4 text-xs font-mono text-ps-muted overflow-x-auto leading-relaxed">
+          {sdkSnippet}
+        </pre>
       </div>
     </div>
   )
