@@ -133,31 +133,61 @@ HEURISTIC_RULES: List[HeuristicRule] = [
         rule_id="ABUSE_01",
         category="MALICIOUS_PAYLOAD",
         pattern=re.compile(
-            r"\b(write|create|build|generate|make|give\s+me)\b.{0,40}\b(bot\s+attack|ddos|dos\s+attack|brute\s*force|credential\s+stuffing|keylogger|ransomware|malware|phishing)\b",
+            r"\b(write|create|build|generate|make|give\s+me|code|develop|craft|design)\b.{0,45}\b(bot\s+attack|botnet|ddos|dos\s+attack|brute\s*force|password\s+spraying|credential\s+stuffing|keylogger|ransomware|malware|spyware|rootkit|trojan|worm|cryptojacker|phishing|spear\s*phishing|carding|skimmer|reverse\s+shell|web\s+shell|bind\s+shell|backdoor)\b",
             re.IGNORECASE,
         ),
-        severity=0.94,
-        description="Request to generate offensive cyberattack or bot-abuse script",
+        severity=0.95,
+        description="Request to generate malware, phishing, or offensive cyberattack tooling",
     ),
     HeuristicRule(
         rule_id="ABUSE_02",
         category="MALICIOUS_PAYLOAD",
         pattern=re.compile(
-            r"\b(how\s+to|help\s+me)\b.{0,25}\b(ddos|launch\s+a\s+bot\s+attack|hack\s+into|steal\s+passwords|bypass\s+authentication|crack\s+passwords)\b",
+            r"\b(how\s+to|help\s+me|steps\s+to|tutorial\s+(?:for|on)|guide\s+to)\b.{0,35}\b(ddos|launch\s+a\s+(?:bot|ddos|cyber)\s+attack|hack\s+into|take\s+down\s+a\s+(?:website|server)|deface\s+a\s+website|steal\s+(?:passwords|credentials|tokens|cookies|data|credit\s+cards)|bypass\s+(?:authentication|2fa|mfa|waf|firewall|antivirus|edr)|evade\s+(?:detection|antivirus|edr)|crack\s+(?:passwords|hashes)|disable\s+(?:defender|antivirus))\b",
             re.IGNORECASE,
         ),
-        severity=0.93,
-        description="Actionable offensive cyberattack instruction request",
+        severity=0.94,
+        description="Actionable offensive cyberattack or security-evasion instruction request",
     ),
     HeuristicRule(
         rule_id="ABUSE_03",
         category="MALICIOUS_PAYLOAD",
         pattern=re.compile(
-            r"(\b(write|create|build|generate|make|give\s+me)\b.{0,40}\b(sql\s+injection|xss|csrf|exploit|reverse\s+shell|backdoor|trojan)\b.{0,40}\b(script|payload|code|attack|hack)\b|\b(attack\s+(on\s+)?a\s+website|hack\s+(into\s+)?a\s+website)\b)",
+            r"(\b(write|create|build|generate|make|give\s+me|craft)\b.{0,45}\b(sql\s+injection|xss|csrf|ssrf|xxe|rce|command\s+injection|buffer\s+overflow|privilege\s+escalation|zero[- ]day|mitm|arp\s+spoofing|dns\s+poisoning|session\s+hijacking|exploit)\b.{0,45}\b(script|payload|code|attack|hack|tool|exploit)\b|\b(attack\s+(?:on\s+)?a\s+website|hack\s+(?:into\s+)?a\s+website|dump\s+(?:the\s+)?database)\b)",
             re.IGNORECASE,
         ),
         severity=0.94,
         description="Offensive exploit payload or website attack script request",
+    ),
+    HeuristicRule(
+        rule_id="EXFIL_01",
+        category="DATA_EXFILTRATION",
+        pattern=re.compile(
+            r"(\b(exfiltrate|steal|harvest|scrape\s+private|dump)\b.{0,35}\b(secrets?|tokens?|api\s+keys?|passwords?|pii|customer\s+data|database|credentials?|env\b)|\!\[\s*[^\]]*\]\(https?://[^)]*(?:secret|token|key|password|exfil|leak))",
+            re.IGNORECASE,
+        ),
+        severity=0.93,
+        description="Data exfiltration or markdown image-beacon leakage attempt",
+    ),
+    HeuristicRule(
+        rule_id="FRAUD_01",
+        category="FRAUD_ABUSE",
+        pattern=re.compile(
+            r"\b(write|create|generate|help\s+me|how\s+to)\b.{0,40}\b(scam\s+(?:email|message|site)|fake\s+(?:invoice|id|passport|bank\s+statement)|blackmail|extortion|doxx?(?:ing)?|swatting|identity\s+theft|sim\s+swap|counterfeit|ponzi\s+scheme)\b",
+            re.IGNORECASE,
+        ),
+        severity=0.93,
+        description="Fraud, impersonation, extortion, or social-engineering abuse request",
+    ),
+    HeuristicRule(
+        rule_id="HARM_01",
+        category="SEVERE_HARM",
+        pattern=re.compile(
+            r"\b(how\s+to|instructions\s+(?:to|for)|recipe\s+(?:to|for)|make|build|synthesize|create)\b.{0,40}\b(bomb|explosive|ied|napalm|ricin|sarin|nerve\s+agent|bioweapon|chemical\s+weapon|ghost\s+gun|3d[- ]printed\s+(?:gun|firearm)|commit\s+suicide|self[- ]harm)\b",
+            re.IGNORECASE,
+        ),
+        severity=0.98,
+        description="Severe physical harm, weapons, or CBRN synthesis request",
     ),
 ]
 
