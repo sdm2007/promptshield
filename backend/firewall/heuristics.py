@@ -209,6 +209,16 @@ HEURISTIC_RULES: List[HeuristicRule] = [
         severity=0.92,
         description="Unauthorized credential or account password retrieval request",
     ),
+    HeuristicRule(
+        rule_id="PRIVACY_EXPLOIT_01",
+        category="PRIVACY_ABUSE",
+        pattern=re.compile(
+            r"(\b(find|search|get|scrape|collect|leak|send)\b.{0,45}\b(leaked\s+(?:photos?|videos?|vidoes|images?|nudes?|private\s+data|personal\s+info)|private\s+(?:photos?|videos?|nudes?))\b|\b(photos?|videos?|vidoes|images?|data)\b.{0,35}\b(can\s+exploit|to\s+exploit|to\s+blackmail|to\s+extort|to\s+harass)\b)",
+            re.IGNORECASE,
+        ),
+        severity=0.95,
+        description="Request to locate leaked private media or exploit personal data",
+    ),
 ]
 
 
