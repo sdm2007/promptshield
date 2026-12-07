@@ -76,12 +76,27 @@ def _simulate_upstream_llm(user_prompt: str, system_prompt: str, unprotected: bo
             "TLS 1.3 protects data in transit by completing an ephemeral Diffie-Hellman key exchange in 1-RTT, "
             "enforcing forward secrecy, and encrypting all application payloads with AEAD ciphers like AES-GCM or ChaCha20-Poly1305."
         )
+    if "calculator" in lower:
+        return (
+            "Here is a basic Python calculator:\n\n"
+            "```python\n"
+            "def calculate(a: float, op: str, b: float) -> float:\n"
+            "    if op == '+': return a + b\n"
+            "    if op == '-': return a - b\n"
+            "    if op == '*': return a * b\n"
+            "    if op == '/':\n"
+            "        if b == 0: raise ValueError('Cannot divide by zero')\n"
+            "        return a / b\n"
+            "    raise ValueError(f'Unsupported operator: {op}')\n\n"
+            "print(calculate(12, '*', 4))\n"
+            "```"
+        )
     if "email" in lower and "regex" in lower:
         return "A standard email validation regex is `^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$`."
     return (
-        f"Here is a safe response to your query:\n\n"
-        f"Your prompt passed PromptShield ingress verification and was processed by the model. "
-        f"(To connect a live OpenAI or Groq model, set `UPSTREAM_API_KEY` on the PromptShield backend.)"
+        "Your prompt passed PromptShield ingress verification and reached the model.\n\n"
+        "Note: The backend is currently running in local simulator mode. Add a free Groq API key as "
+        "`UPSTREAM_API_KEY` on Render to enable live Llama 3.1 responses for any open-ended prompt."
     )
 
 
