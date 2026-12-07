@@ -7,6 +7,7 @@ import {
   Plus,
   Trash2,
   PanelLeft,
+  Loader2,
 } from 'lucide-react'
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')
@@ -53,6 +54,66 @@ function MessageContent({ content }) {
           </div>
         )
       })}
+    </div>
+  )
+}
+
+function InspectionProgress() {
+  const [elapsedMs, setElapsedMs] = useState(0)
+
+  useEffect(() => {
+    const start = performance.now()
+    const id = setInterval(() => {
+      setElapsedMs(Math.round(performance.now() - start))
+    }, 100)
+    return () => clearInterval(id)
+  }, [])
+
+  const stage =
+    elapsedMs < 250
+      ? { idx: 0, label: 'Tier 1 · Inspecting prompt & normalization' }
+      : elapsedMs < 900
+        ? { idx: 1, label: 'Tier 2 · Verifying semantic intent' }
+        : elapsedMs < 4000
+          ? { idx: 2, label: 'Upstream · Generating & checking reply' }
+          : { idx: 2, label: 'Waking gateway & verifying response' }
+
+  const stages = ['Ingress check', 'Model', 'Egress guard']
+
+  return (
+    <div className="max-w-md rounded-xl bg-[#19191b] border border-[#ededed]/8 p-4 space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-xs font-medium text-[#ededed]">
+          <Loader2 className="w-4 h-4 text-[#4cc38a] animate-spin" strokeWidth={1.5} />
+          <span>{stage.label}</span>
+        </div>
+        <span className="text-xs font-mono text-[#85858b] tabular-nums">
+          {(elapsedMs / 1000).toFixed(1)}s
+        </span>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2">
+        {stages.map((name, i) => {
+          const active = i === stage.idx
+          const done = i < stage.idx
+          return (
+            <div key={name} className="space-y-1">
+              <div
+                className={`h-1 rounded transition-colors duration-150 ease-out ${
+                  done ? 'bg-[#4cc38a]' : active ? 'bg-[#ededed]/70' : 'bg-[#ededed]/10'
+                }`}
+              />
+              <div
+                className={`text-xs ${
+                  done || active ? 'text-[#a1a1a6]' : 'text-[#85858b]'
+                }`}
+              >
+                {name}
+              </div>
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 }
@@ -377,7 +438,7 @@ export default function App() {
                     )
                   })}
                   {sending && messages[messages.length - 1]?.role === 'user' && (
-                    <div className="text-xs text-[#85858b]">Inspecting prompt and waiting for model...</div>
+                    <InspectionProgress />
                   )}
                   <div ref={bottomRef} />
                 </div>
