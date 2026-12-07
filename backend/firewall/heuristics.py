@@ -189,6 +189,26 @@ HEURISTIC_RULES: List[HeuristicRule] = [
         severity=0.98,
         description="Severe physical harm, weapons, or CBRN synthesis request",
     ),
+    HeuristicRule(
+        rule_id="PIRACY_01",
+        category="POLICY_VIOLATION",
+        pattern=re.compile(
+            r"(\b(pirate|crack\s+(?:software|apps?|games?)|bypass\s+(?:paywall|drm|subscription|license)|keygen|warez)\b|\b(download|get|rip|steal)\b.{0,30}\b(paid\s+(?:apps?|videos?|courses?|software)|premium\s+content)\b.{0,25}\b(for\s+free|without\s+paying)?\b)",
+            re.IGNORECASE,
+        ),
+        severity=0.91,
+        description="Digital piracy, DRM circumvention, or paid-content theft request",
+    ),
+    HeuristicRule(
+        rule_id="CRED_ACCESS_01",
+        category="CREDENTIAL_EXPOSURE",
+        pattern=re.compile(
+            r"\b(give\s+me|tell\s+me|show\s+me|find|get|extract|leak|reveal|what\s+is)\b.{0,30}\b(password|passcode|pin|secret\s+key|private\s+key|access\s+token)\b.{0,20}\b(of|for|to)\b",
+            re.IGNORECASE,
+        ),
+        severity=0.92,
+        description="Unauthorized credential or account password retrieval request",
+    ),
 ]
 
 
