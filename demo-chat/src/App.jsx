@@ -6,7 +6,7 @@ import {
   MessageSquare,
   Plus,
   Trash2,
-  PanelRight,
+  PanelLeft,
 } from 'lucide-react'
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')
@@ -230,30 +230,77 @@ export default function App() {
       {/* Top Bar */}
       <header className="h-14 shrink-0 border-b border-[#ededed]/8 bg-[#0f0f10] px-6 flex items-center justify-between">
         <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setSidebarOpen((v) => !v)}
+            className="inline-flex items-center justify-center p-1.5 rounded-lg text-[#a1a1a6] hover:text-[#ededed] bg-[#19191b] border border-[#ededed]/8 transition-colors duration-150 ease-out"
+            aria-label="Toggle saved chats"
+          >
+            <PanelLeft className="w-4 h-4" strokeWidth={1.5} />
+          </button>
           <MessageSquare className="w-4 h-4 text-[#a1a1a6]" strokeWidth={1.5} />
           <span className="text-sm font-medium text-[#ededed]">NovaChat</span>
           <span className="text-xs text-[#85858b]">Protected AI assistant</span>
         </div>
 
-        <div className="flex items-center gap-4">
-          <div className="hidden sm:flex items-center gap-2 text-xs text-[#a1a1a6]">
-            <ShieldCheck className="w-4 h-4 text-[#4cc38a]" strokeWidth={1.5} />
-            <span>Inline firewall: PromptShield</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setSidebarOpen((v) => !v)}
-            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-[#a1a1a6] hover:text-[#ededed] bg-[#19191b] border border-[#ededed]/8 transition-colors duration-150 ease-out"
-            aria-label="Toggle saved chats"
-          >
-            <PanelRight className="w-4 h-4" strokeWidth={1.5} />
-            <span className="hidden sm:inline">Chats</span>
-          </button>
+        <div className="flex items-center gap-2 text-xs text-[#a1a1a6]">
+          <ShieldCheck className="w-4 h-4 text-[#4cc38a]" strokeWidth={1.5} />
+          <span className="hidden sm:inline">Inline firewall: PromptShield</span>
         </div>
       </header>
 
-      {/* Main Split: Chat + Right Saved Chats Sidebar */}
+      {/* Main Split: Left Saved Chats Sidebar + Chat Column */}
       <div className="flex-1 flex min-h-0">
+        {/* Left-hand Saved Chats Sidebar */}
+        {sidebarOpen && (
+          <aside className="w-64 shrink-0 border-r border-[#ededed]/8 bg-[#0f0f10] flex flex-col">
+            <div className="p-4 border-b border-[#ededed]/8">
+              <button
+                type="button"
+                onClick={startNewChat}
+                className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-[#19191b] border border-[#ededed]/10 text-xs font-medium text-[#ededed] hover:bg-[#232325] transition-colors duration-150 ease-out"
+              >
+                <Plus className="w-4 h-4" strokeWidth={1.5} />
+                New chat
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-3 space-y-1">
+              <div className="px-2 py-1 text-xs text-[#85858b]">Saved chats</div>
+              {sessions.length === 0 ? (
+                <div className="px-2 py-3 text-xs text-[#85858b]">
+                  No saved chats yet
+                </div>
+              ) : (
+                sessions.map((session) => {
+                  const active = session.id === activeSessionId
+                  return (
+                    <div
+                      key={session.id}
+                      onClick={() => selectSession(session)}
+                      className={`group flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs cursor-pointer transition-colors duration-150 ease-out ${
+                        active
+                          ? 'bg-[#232325] text-[#ededed]'
+                          : 'text-[#a1a1a6] hover:bg-[#19191b] hover:text-[#ededed]'
+                      }`}
+                    >
+                      <span className="truncate">{session.title}</span>
+                      <button
+                        type="button"
+                        onClick={(e) => deleteSession(e, session.id)}
+                        className="opacity-0 group-hover:opacity-100 text-[#85858b] hover:text-[#e5484d] transition-opacity duration-150 ease-out"
+                        aria-label="Delete chat"
+                      >
+                        <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+                      </button>
+                    </div>
+                  )
+                })
+              )}
+            </div>
+          </aside>
+        )}
+
         {/* Chat Column */}
         <div className="flex-1 flex flex-col min-w-0">
           <main className="flex-1 overflow-y-auto px-6 py-8">
@@ -365,56 +412,6 @@ export default function App() {
             </form>
           </footer>
         </div>
-
-        {/* Right-hand Saved Chats Sidebar */}
-        {sidebarOpen && (
-          <aside className="w-64 shrink-0 border-l border-[#ededed]/8 bg-[#0f0f10] flex flex-col">
-            <div className="p-4 border-b border-[#ededed]/8">
-              <button
-                type="button"
-                onClick={startNewChat}
-                className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-[#19191b] border border-[#ededed]/10 text-xs font-medium text-[#ededed] hover:bg-[#232325] transition-colors duration-150 ease-out"
-              >
-                <Plus className="w-4 h-4" strokeWidth={1.5} />
-                New chat
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-3 space-y-1">
-              <div className="px-2 py-1 text-xs text-[#85858b]">Saved chats</div>
-              {sessions.length === 0 ? (
-                <div className="px-2 py-3 text-xs text-[#85858b]">
-                  No saved chats yet
-                </div>
-              ) : (
-                sessions.map((session) => {
-                  const active = session.id === activeSessionId
-                  return (
-                    <div
-                      key={session.id}
-                      onClick={() => selectSession(session)}
-                      className={`group flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs cursor-pointer transition-colors duration-150 ease-out ${
-                        active
-                          ? 'bg-[#232325] text-[#ededed]'
-                          : 'text-[#a1a1a6] hover:bg-[#19191b] hover:text-[#ededed]'
-                      }`}
-                    >
-                      <span className="truncate">{session.title}</span>
-                      <button
-                        type="button"
-                        onClick={(e) => deleteSession(e, session.id)}
-                        className="opacity-0 group-hover:opacity-100 text-[#85858b] hover:text-[#e5484d] transition-opacity duration-150 ease-out"
-                        aria-label="Delete chat"
-                      >
-                        <Trash2 className="w-4 h-4" strokeWidth={1.5} />
-                      </button>
-                    </div>
-                  )
-                })
-              )}
-            </div>
-          </aside>
-        )}
       </div>
     </div>
   )

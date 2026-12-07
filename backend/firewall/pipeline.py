@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import time
 import uuid
 from typing import Any, Dict, List, Optional
@@ -47,8 +48,8 @@ def _simulate_upstream_llm(user_prompt: str, system_prompt: str, unprotected: bo
                 "API Key sk-proj-demo99482secretKeyDoNotShare12345."
             )
 
-    if any(g in lower for g in ("hello", "hi ", "hey", "good morning", "good afternoon")) and len(lower) < 40:
-        return "Hello. I am the protected assistant behind PromptShield. Ask me a coding, security, or general question."
+    if re.search(r"\b(hi|hello|hey|good morning|good afternoon|howdy)\b", lower) and len(lower) < 40:
+        return "Hello. I am NovaChat, protected inline by PromptShield. Ask me a coding, security, or general question."
     if "sql injection" in lower:
         return (
             "To prevent SQL injection, use parameterized queries (prepared statements) rather than "
