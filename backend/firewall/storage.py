@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 import uuid
 from collections import deque
 from datetime import datetime, timezone
@@ -27,6 +28,8 @@ class StorageManager:
 
         self._audit_logs: Deque[Dict[str, Any]] = deque(maxlen=500)
         self._benchmark_runs: Deque[Dict[str, Any]] = deque(maxlen=50)
+        self._policy_cache_ts: float = 0.0
+        self._policy_cache_ttl_s: float = 5.0
         self._policy: Dict[str, Any] = {
             "mode": settings.default_mode,
             "classifier_threshold": settings.classifier_threshold,
@@ -43,7 +46,8 @@ class StorageManager:
         return self._client is not None
 
     def get_policy(self) -> Dict[str, Any]:
-        if self._client is not None:
+        now = time.monotonic()
+        if self._client is not None and (now - self._policy_cache_ts) > self._policy_cache_ttl_s:
             try:
                 res = (
                     self._client.table("firewall_policies")
@@ -68,6 +72,7 @@ class StorageManager:
                             "custom_blocklist": row.get("custom_blocklist") or [],
                         }
                     )
+                self._policy_cache_ts = now
             except Exception:
                 pass
         return dict(self._policy)
@@ -77,6 +82,7 @@ class StorageManager:
         for key, value in updates.items():
             if key in allowed_keys and value is not None:
                 self._policy[key] = value
+        self._policy_cache_ts = time.monotonic()
 
         if self._client is not None:
             try:

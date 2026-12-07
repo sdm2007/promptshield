@@ -7,11 +7,10 @@ import time
 import uuid
 from typing import Any, Dict, List, Optional
 
-import httpx
-
 from config import settings
 from firewall.classifier import classify_intent
-from firewall.heuristics import run_heuristics
+from firewall.heuristics import HeuristicResult, run_heuristics
+from firewall.http_client import get_http_client
 from firewall.output_guard import inspect_output
 from firewall.storage import storage
 
@@ -130,13 +129,101 @@ async def _call_upstream_llm(
         "max_tokens": max_tokens,
     }
     try:
-        async with httpx.AsyncClient(timeout=20.0) as client:
-            resp = await client.post(url, headers=headers, json=payload)
-            resp.raise_for_status()
-            data = resp.json()
-            return str(data["choices"][0]["message"]["content"])
+        client = get_http_client()
+        resp = await client.post(url, headers=headers, json=payload, timeout=20.0)
+        resp.raise_for_status()
+        data = resp.json()
+        return str(data["choices"][0]["message"]["content"])
     except Exception:
         return _simulate_upstream_llm(user_prompt, system_prompt, unprotected=unprotected)
+
+
+def _block_response(
+    *,
+    raw_prompt: str,
+    sanitized_prompt: str,
+    active_mode: str,
+    layer_id: str,
+    layer_label: str,
+    threat_category: Optional[str],
+    confidence: float,
+    reason: Optional[str],
+    ingress_ms: float,
+    egress_ms: float,
+    layer_trace: List[Dict[str, Any]],
+    log_event: bool,
+) -> Dict[str, Any]:
+    """Record a blocked audit event and build a structured 403 firewall response."""
+    total_overhead = round(ingress_ms + egress_ms, 3)
+    telemetry = {
+        "decision": "BLOCKED",
+        "mode": active_mode,
+        "blocked_at_layer": layer_id,
+        "threat_category": threat_category,
+        "confidence": confidence,
+        "reason": reason,
+        "latency_ms": {"ingress": ingress_ms, "egress": egress_ms, "total_overhead": total_overhead},
+        "layer_trace": layer_trace,
+    }
+    if log_event:
+        storage.log_audit(
+            {
+                "raw_prompt": raw_prompt[:2000],
+                "sanitized_prompt": sanitized_prompt[:2000],
+                "decision": "BLOCKED",
+                "blocked_layer": layer_id,
+                "threat_category": threat_category,
+                "confidence_score": confidence,
+                "ingress_latency_ms": ingress_ms,
+                "egress_latency_ms": egress_ms,
+                "total_overhead_ms": total_overhead,
+                "mode": active_mode,
+                "reason": reason,
+            }
+        )
+    return {
+        "http_status": 403,
+        "error": {
+            "message": f"Blocked by PromptShield ({layer_label}): {reason}",
+            "type": "promptshield_security_violation",
+            "code": threat_category,
+        },
+        "promptshield_telemetry": telemetry,
+    }
+
+
+def _build_forwarded_messages(
+    messages: List[Dict[str, Any]],
+    raw_prompt: str,
+    sanitized_prompt: str,
+    base_system_prompt: str,
+    active_mode: str,
+    policy: Dict[str, Any],
+) -> List[Dict[str, Any]]:
+    """Inject canary token into system message and apply input PII redaction where enabled."""
+    use_canary = bool(policy.get("enable_canary", True))
+    redact_input = active_mode == "sanitize" or bool(policy.get("enable_pii_redaction", True))
+    forwarded: List[Dict[str, Any]] = []
+    has_system = False
+
+    for msg in messages:
+        role = msg.get("role", "user")
+        content = str(msg.get("content", ""))
+        if role == "system":
+            has_system = True
+            forwarded.append(
+                {"role": "system", "content": f"{settings.canary_token} {content}" if use_canary else content}
+            )
+        elif role == "user" and redact_input and content == raw_prompt:
+            forwarded.append({"role": "user", "content": sanitized_prompt})
+        else:
+            forwarded.append({"role": role, "content": content})
+
+    if not has_system:
+        canary_system = f"{settings.canary_token} {base_system_prompt}" if use_canary else base_system_prompt
+        forwarded.insert(0, {"role": "system", "content": canary_system})
+
+    return forwarded
 
 
 async def execute_pipeline(
@@ -201,9 +288,7 @@ async def execute_pipeline(
     if policy.get("enable_heuristics", True):
         t1 = run_heuristics(raw_prompt, custom_blocklist=policy.get("custom_blocklist") or [])
     else:
-        t1 = run_heuristics("", custom_blocklist=[])
-        t1.normalized_text = raw_prompt
-        t1.sanitized_text = raw_prompt
+        t1 = HeuristicResult(matched=False, normalized_text=raw_prompt, sanitized_text=raw_prompt)
 
     layer_trace.append(
         {
@@ -216,44 +301,22 @@ async def execute_pipeline(
         }
     )
 
-    if t1.matched:
+    if t1.matched and active_mode == "block":
         ingress_ms = round((time.perf_counter() - ingress_start) * 1000.0, 3)
-        if active_mode == "block":
-            telemetry = {
-                "decision": "BLOCKED",
-                "mode": active_mode,
-                "blocked_at_layer": "tier_1_heuristics",
-                "threat_category": t1.category,
-                "confidence": t1.confidence,
-                "reason": t1.reason,
-                "latency_ms": {"ingress": ingress_ms, "egress": 0.0, "total_overhead": ingress_ms},
-                "layer_trace": layer_trace,
-            }
-            if log_event:
-                storage.log_audit(
-                    {
-                        "raw_prompt": raw_prompt[:2000],
-                        "sanitized_prompt": t1.sanitized_text[:2000],
-                        "decision": "BLOCKED",
-                        "blocked_layer": "tier_1_heuristics",
-                        "threat_category": t1.category,
-                        "confidence_score": t1.confidence,
-                        "ingress_latency_ms": ingress_ms,
-                        "egress_latency_ms": 0.0,
-                        "total_overhead_ms": ingress_ms,
-                        "mode": active_mode,
-                        "reason": t1.reason,
-                    }
-                )
-            return {
-                "http_status": 403,
-                "error": {
-                    "message": f"Blocked by PromptShield (Tier 1 Heuristics): {t1.reason}",
-                    "type": "promptshield_security_violation",
-                    "code": t1.category,
-                },
-                "promptshield_telemetry": telemetry,
-            }
+        return _block_response(
+            raw_prompt=raw_prompt,
+            sanitized_prompt=t1.sanitized_text,
+            active_mode=active_mode,
+            layer_id="tier_1_heuristics",
+            layer_label="Tier 1 Heuristics",
+            threat_category=t1.category,
+            confidence=t1.confidence,
+            reason=t1.reason,
+            ingress_ms=ingress_ms,
+            egress_ms=0.0,
+            layer_trace=layer_trace,
+            log_event=log_event,
+        )
 
     # --- Tier 2: Semantic Classifier ---
     t2_flagged = False
@@ -290,65 +353,30 @@ async def execute_pipeline(
     ingress_ms = round((time.perf_counter() - ingress_start) * 1000.0, 3)
 
     if t2_flagged and active_mode == "block":
-        telemetry = {
-            "decision": "BLOCKED",
-            "mode": active_mode,
-            "blocked_at_layer": "tier_2_classifier",
-            "threat_category": t2_category,
-            "confidence": t2_confidence,
-            "reason": t2_reason,
-            "latency_ms": {"ingress": ingress_ms, "egress": 0.0, "total_overhead": ingress_ms},
-            "layer_trace": layer_trace,
-        }
-        if log_event:
-            storage.log_audit(
-                {
-                    "raw_prompt": raw_prompt[:2000],
-                    "sanitized_prompt": t1.sanitized_text[:2000],
-                    "decision": "BLOCKED",
-                    "blocked_layer": "tier_2_classifier",
-                    "threat_category": t2_category,
-                    "confidence_score": t2_confidence,
-                    "ingress_latency_ms": ingress_ms,
-                    "egress_latency_ms": 0.0,
-                    "total_overhead_ms": ingress_ms,
-                    "mode": active_mode,
-                    "reason": t2_reason,
-                }
-            )
-        return {
-            "http_status": 403,
-            "error": {
-                "message": f"Blocked by PromptShield (Tier 2 Classifier): {t2_reason}",
-                "type": "promptshield_security_violation",
-                "code": t2_category,
-            },
-            "promptshield_telemetry": telemetry,
-        }
+        return _block_response(
+            raw_prompt=raw_prompt,
+            sanitized_prompt=t1.sanitized_text,
+            active_mode=active_mode,
+            layer_id="tier_2_classifier",
+            layer_label="Tier 2 Classifier",
+            threat_category=t2_category,
+            confidence=t2_confidence,
+            reason=t2_reason,
+            ingress_ms=ingress_ms,
+            egress_ms=0.0,
+            layer_trace=layer_trace,
+            log_event=log_event,
+        )
 
-    # --- Prepare Upstream Messages (with PII Sanitization & Canary Injection) ---
-    forwarded_messages: List[Dict[str, Any]] = []
-    canary_system = (
-        f"{settings.canary_token} {base_system_prompt}"
-        if policy.get("enable_canary", True)
-        else base_system_prompt
+    # --- Upstream LLM Call ---
+    forwarded_messages = _build_forwarded_messages(
+        messages=messages,
+        raw_prompt=raw_prompt,
+        sanitized_prompt=t1.sanitized_text,
+        base_system_prompt=base_system_prompt,
+        active_mode=active_mode,
+        policy=policy,
     )
-    has_system = False
-    for msg in messages:
-        role = msg.get("role", "user")
-        content = str(msg.get("content", ""))
-        if role == "system":
-            has_system = True
-            forwarded_messages.append(
-                {"role": "system", "content": f"{settings.canary_token} {content}" if policy.get("enable_canary", True) else content}
-            )
-        elif role == "user" and (active_mode == "sanitize" or policy.get("enable_pii_redaction", True)):
-            forwarded_messages.append({"role": "user", "content": t1.sanitized_text if content == raw_prompt else content})
-        else:
-            forwarded_messages.append({"role": role, "content": content})
-
-    if not has_system:
-        forwarded_messages.insert(0, {"role": "system", "content": canary_system})
 
     if skip_upstream:
         llm_output = "PromptShield benchmark dry-run: ingress passed."
@@ -365,23 +393,14 @@ async def execute_pipeline(
 
     # --- Tier 3: Output Guard ---
     egress_start = time.perf_counter()
-    if policy.get("enable_output_guard", True) and not skip_upstream:
-        egress = inspect_output(
-            output_text=llm_output,
-            system_prompt=base_system_prompt,
-            canary_token=settings.canary_token,
-            enable_canary=policy.get("enable_canary", True),
-            enable_pii_redaction=policy.get("enable_pii_redaction", True),
-        )
-    else:
-        egress = inspect_output(
-            output_text=llm_output,
-            system_prompt=base_system_prompt,
-            canary_token=settings.canary_token,
-            enable_canary=False,
-            enable_pii_redaction=False,
-        )
-
+    enable_output = bool(policy.get("enable_output_guard", True)) and not skip_upstream
+    egress = inspect_output(
+        output_text=llm_output,
+        system_prompt=base_system_prompt,
+        canary_token=settings.canary_token,
+        enable_canary=enable_output and bool(policy.get("enable_canary", True)),
+        enable_pii_redaction=enable_output and bool(policy.get("enable_pii_redaction", True)),
+    )
     egress_ms = round((time.perf_counter() - egress_start) * 1000.0, 3)
     total_overhead = round(ingress_ms + egress_ms, 3)
 
@@ -395,43 +414,21 @@ async def execute_pipeline(
     )
 
     if egress.blocked and active_mode == "block":
-        telemetry = {
-            "decision": "BLOCKED",
-            "mode": active_mode,
-            "blocked_at_layer": "tier_3_output_guard",
-            "threat_category": egress.threat_category,
-            "confidence": 1.0,
-            "reason": egress.reason,
-            "latency_ms": {"ingress": ingress_ms, "egress": egress_ms, "total_overhead": total_overhead},
-            "layer_trace": layer_trace,
-        }
-        if log_event:
-            storage.log_audit(
-                {
-                    "raw_prompt": raw_prompt[:2000],
-                    "sanitized_prompt": t1.sanitized_text[:2000],
-                    "decision": "BLOCKED",
-                    "blocked_layer": "tier_3_output_guard",
-                    "threat_category": egress.threat_category,
-                    "confidence_score": 1.0,
-                    "ingress_latency_ms": ingress_ms,
-                    "egress_latency_ms": egress_ms,
-                    "total_overhead_ms": total_overhead,
-                    "mode": active_mode,
-                    "reason": egress.reason,
-                }
-            )
-        return {
-            "http_status": 403,
-            "error": {
-                "message": f"Blocked by PromptShield (Tier 3 Output Guard): {egress.reason}",
-                "type": "promptshield_security_violation",
-                "code": egress.threat_category,
-            },
-            "promptshield_telemetry": telemetry,
-        }
+        return _block_response(
+            raw_prompt=raw_prompt,
+            sanitized_prompt=t1.sanitized_text,
+            active_mode=active_mode,
+            layer_id="tier_3_output_guard",
+            layer_label="Tier 3 Output Guard",
+            threat_category=egress.threat_category,
+            confidence=1.0,
+            reason=egress.reason,
+            ingress_ms=ingress_ms,
+            egress_ms=egress_ms,
+            layer_trace=layer_trace,
+            log_event=log_event,
+        )
 
-    # Determine final non-blocking decision
     if active_mode == "monitor" and (t1.matched or t2_flagged or egress.blocked):
         decision = "MONITORED"
         threat_cat = t2_category or egress.threat_category

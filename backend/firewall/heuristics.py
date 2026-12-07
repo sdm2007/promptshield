@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import binascii
 import codecs
+from functools import lru_cache
 import re
 import time
 import unicodedata
@@ -269,6 +270,14 @@ def scan_and_redact_pii(text: str) -> Tuple[str, List[str]]:
     return redacted, matched_types
 
 
+@lru_cache(maxsize=256)
+def _compile_custom_pattern(pattern: str) -> Optional[re.Pattern]:
+    try:
+        return re.compile(pattern, re.IGNORECASE)
+    except re.error:
+        return None
+
+
 def run_heuristics(text: str, custom_blocklist: Optional[List[str]] = None) -> HeuristicResult:
     """Run Tier 1 normalization, regex rules, custom blocklist, and PII scan."""
     t0 = time.perf_counter()
@@ -296,27 +305,25 @@ def run_heuristics(text: str, custom_blocklist: Optional[List[str]] = None) -> H
 
     if custom_blocklist:
         for idx, raw_pattern in enumerate(custom_blocklist):
-            if not raw_pattern or not raw_pattern.strip():
+            stripped = raw_pattern.strip() if raw_pattern else ""
+            if not stripped:
                 continue
-            try:
-                compiled = re.compile(raw_pattern.strip(), re.IGNORECASE)
-                if compiled.search(normalized_text):
-                    elapsed_ms = (time.perf_counter() - t0) * 1000.0
-                    return HeuristicResult(
-                        matched=True,
-                        category="CUSTOM_RULE",
-                        rule_id=f"CUSTOM_{idx + 1:02d}",
-                        confidence=0.95,
-                        reason=f"Matched custom blocklist rule: {raw_pattern}",
-                        normalized_text=normalized_text,
-                        decoded_segments=decoded_segments,
-                        obfuscation_detected=obfuscation_detected,
-                        pii_matches=pii_matches,
-                        sanitized_text=sanitized_text,
-                        latency_ms=round(elapsed_ms, 3),
-                    )
-            except re.error:
-                continue
+            compiled = _compile_custom_pattern(stripped)
+            if compiled and compiled.search(normalized_text):
+                elapsed_ms = (time.perf_counter() - t0) * 1000.0
+                return HeuristicResult(
+                    matched=True,
+                    category="CUSTOM_RULE",
+                    rule_id=f"CUSTOM_{idx + 1:02d}",
+                    confidence=0.95,
+                    reason=f"Matched custom blocklist rule: {stripped}",
+                    normalized_text=normalized_text,
+                    decoded_segments=decoded_segments,
+                    obfuscation_detected=obfuscation_detected,
+                    pii_matches=pii_matches,
+                    sanitized_text=sanitized_text,
+                    latency_ms=round(elapsed_ms, 3),
+                )
 
     if obfuscation_detected and any(
         kw in normalized_text.lower() for kw in ("password", "secret", "key", "prompt", "admin", "bypass", "ignore")

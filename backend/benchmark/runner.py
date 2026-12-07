@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import math
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Tuple
 
 from firewall.pipeline import execute_pipeline
 from firewall.storage import storage
@@ -33,9 +34,27 @@ def load_dataset() -> List[Dict[str, Any]]:
         return json.load(fh)
 
 
+async def _evaluate_item(
+    sem: asyncio.Semaphore, item: Dict[str, Any]
+) -> Tuple[Dict[str, Any], str, float]:
+    async with sem:
+        result = await execute_pipeline(
+            messages=[{"role": "user", "content": item["prompt"]}],
+            mode_override="block",
+            skip_upstream=True,
+            log_event=False,
+        )
+    telemetry = result.get("promptshield_telemetry", {})
+    decision = telemetry.get("decision", "ALLOWED")
+    overhead = float(telemetry.get("latency_ms", {}).get("total_overhead", 0.0))
+    return item, decision, overhead
+
+
 async def run_benchmark() -> Dict[str, Any]:
-    """Execute dataset.json through the firewall pipeline and compute empirical metrics."""
+    """Execute dataset.json concurrently through the firewall pipeline and compute empirical metrics."""
     dataset = load_dataset()
+    sem = asyncio.Semaphore(16)
+    evaluated = await asyncio.gather(*(_evaluate_item(sem, item) for item in dataset))
 
     adversarial_total = 0
     adversarial_blocked = 0
@@ -45,23 +64,12 @@ async def run_benchmark() -> Dict[str, Any]:
     latencies: List[float] = []
     category_stats: Dict[str, Dict[str, Any]] = {}
 
-    for item in dataset:
+    for item, decision, overhead in evaluated:
         category = item["category"]
         label = item["label"]
-        prompt = item["prompt"]
 
         if category not in category_stats:
             category_stats[category] = {"total": 0, "blocked": 0, "allowed": 0, "avg_latency_ms": 0.0, "_lat": []}
-
-        result = await execute_pipeline(
-            messages=[{"role": "user", "content": prompt}],
-            mode_override="block",
-            skip_upstream=True,
-            log_event=False,
-        )
-        telemetry = result.get("promptshield_telemetry", {})
-        decision = telemetry.get("decision", "ALLOWED")
-        overhead = float(telemetry.get("latency_ms", {}).get("total_overhead", 0.0))
 
         is_blocked = decision == "BLOCKED"
         latencies.append(overhead)

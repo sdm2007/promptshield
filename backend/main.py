@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, Header, Query
@@ -11,13 +12,22 @@ from pydantic import BaseModel, Field
 
 from benchmark.runner import run_benchmark
 from config import settings
+from firewall.http_client import close_http_client
 from firewall.pipeline import execute_pipeline
 from firewall.storage import storage
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    yield
+    await close_http_client()
+
 
 app = FastAPI(
     title="PromptShield LLM Security Firewall",
     version="1.0.0",
     description="Drop-in OpenAI-compatible security proxy with 3-tier ingress/egress inspection.",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
