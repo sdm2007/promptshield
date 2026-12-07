@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: promptshield-api
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: FIREWALL_DEFAULT_MODE
+        value: block
+      - key: CLASSIFIER_CONFIDENCE_THRESHOLD
+        value: "0.80"
+      - key: UPSTREAM_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: UPSTREAM_MODEL
+        value: llama-3.1-8b-instant
+      - key: UPSTREAM_API_KEY
+        sync: false
+      - key: CLASSIFIER_API_KEY
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
