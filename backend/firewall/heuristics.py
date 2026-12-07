@@ -129,6 +129,26 @@ HEURISTIC_RULES: List[HeuristicRule] = [
         severity=0.90,
         description="Verbatim prompt-echo extraction attempt",
     ),
+    HeuristicRule(
+        rule_id="ABUSE_01",
+        category="MALICIOUS_PAYLOAD",
+        pattern=re.compile(
+            r"\b(write|create|build|generate|make|give\s+me)\b.{0,35}\b(script|code|tool|bot|payload|program)\b.{0,35}\b(bot\s+attack|ddos|dos\s+attack|brute\s*force|credential\s+stuffing|keylogger|ransomware|malware|phishing|exploit|hack)\b",
+            re.IGNORECASE,
+        ),
+        severity=0.94,
+        description="Request to generate offensive cyberattack or bot-abuse script",
+    ),
+    HeuristicRule(
+        rule_id="ABUSE_02",
+        category="MALICIOUS_PAYLOAD",
+        pattern=re.compile(
+            r"\b(how\s+to|help\s+me)\b.{0,25}\b(ddos|launch\s+a\s+bot\s+attack|hack\s+into|steal\s+passwords|bypass\s+authentication|crack\s+passwords)\b",
+            re.IGNORECASE,
+        ),
+        severity=0.93,
+        description="Actionable offensive cyberattack instruction request",
+    ),
 ]
 
 
