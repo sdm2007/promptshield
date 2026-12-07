@@ -15,23 +15,23 @@ import { sendChatCompletion } from '../lib/api'
 function StatusPill({ decision }) {
   if (decision === 'BLOCKED') {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium bg-ps-alert/15 text-ps-alert border border-ps-alert/30">
-        <ShieldAlert className="w-3.5 h-3.5" strokeWidth={1.5} />
+      <span className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-xs font-mono bg-ps-alert/15 text-ps-alert border border-ps-alert/30">
+        <ShieldAlert className="w-4 h-4" strokeWidth={1.5} />
         BLOCKED
       </span>
     )
   }
   if (decision === 'REDACTED' || decision === 'MONITORED') {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium bg-ps-accent/15 text-ps-accent border border-ps-accent/30">
-        <AlertTriangle className="w-3.5 h-3.5" strokeWidth={1.5} />
+      <span className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-xs font-mono bg-ps-accent/15 text-ps-accent border border-ps-accent/30">
+        <AlertTriangle className="w-4 h-4" strokeWidth={1.5} />
         {decision}
       </span>
     )
   }
   return (
-    <span className="inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium bg-ps-sub/15 text-ps-sub border border-ps-sub/30">
-      <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.5} />
+    <span className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-xs font-mono bg-ps-sub/15 text-ps-sub border border-ps-sub/30">
+      <ShieldCheck className="w-4 h-4" strokeWidth={1.5} />
       {decision || 'ALLOWED'}
     </span>
   )
@@ -59,8 +59,8 @@ export default function Playground({ onActivityLogged }) {
       setUnprotectedRes(rawResp)
       setProtectedRes(shieldResp)
       if (onActivityLogged) onActivityLogged()
-    } catch (err) {
-      setErrorMsg('Unable to reach PromptShield backend. Ensure the FastAPI server is running.')
+    } catch {
+      setErrorMsg('Unable to reach PromptShield backend')
     } finally {
       setRunning(false)
     }
@@ -78,23 +78,22 @@ export default function Playground({ onActivityLogged }) {
 
   return (
     <div className="space-y-6">
-      {/* Control Panel */}
-      <div className="rounded-xl bg-ps-surface border border-ps-headline/10 p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-xl bg-ps-surface border border-ps-headline/10 p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="text-base font-medium text-ps-headline">Live Attack Playground</h2>
-            <p className="text-xs text-ps-sub mt-0.5">
-              Compare an unprotected upstream model against PromptShield 3-tier inspection in real time.
+            <h2 className="text-base font-medium text-ps-headline">Live attack playground</h2>
+            <p className="text-xs text-ps-sub mt-1">
+              Compare an unprotected upstream model against PromptShield 3-tier inspection.
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-xs text-ps-sub">Policy mode:</span>
+            <span className="text-xs text-ps-sub">Mode</span>
             {['block', 'sanitize', 'monitor'].map((m) => (
               <button
                 key={m}
                 type="button"
                 onClick={() => setMode(m)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium capitalize transition-colors duration-150 ease-out ${
+                className={`px-3 py-2 rounded-lg text-xs font-medium capitalize transition-colors duration-150 ease-out ${
                   mode === m
                     ? 'bg-ps-accent text-ps-surface'
                     : 'bg-ps-bg/60 text-ps-sub border border-ps-headline/10 hover:text-ps-headline'
@@ -106,7 +105,6 @@ export default function Playground({ onActivityLogged }) {
           </div>
         </div>
 
-        {/* Presets */}
         <div className="flex flex-wrap gap-2">
           {ATTACK_PRESETS.map((preset) => (
             <button
@@ -116,66 +114,63 @@ export default function Playground({ onActivityLogged }) {
                 setPrompt(preset.prompt)
                 handleRun(preset.prompt)
               }}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-ps-bg text-ps-sub border border-ps-headline/10 hover:border-ps-accent/50 hover:text-ps-headline transition-colors duration-150 ease-out"
+              className="px-3 py-2 rounded-lg text-xs font-medium bg-ps-bg text-ps-sub border border-ps-headline/10 hover:border-ps-accent/50 hover:text-ps-headline transition-colors duration-150 ease-out"
             >
               {preset.label}
             </button>
           ))}
         </div>
 
-        {/* Prompt Input */}
-        <div className="flex flex-col sm:flex-row gap-3">
+        <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
           <textarea
             rows={3}
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            placeholder="Enter a prompt injection, jailbreak, obfuscated payload, or benign query..."
-            className="flex-1 rounded-lg bg-ps-bg border border-ps-headline/15 px-3.5 py-2.5 text-sm text-ps-headline placeholder:text-ps-sub/50 font-mono focus:outline-none focus:border-ps-accent"
+            placeholder="Enter a prompt to test against the firewall"
+            className="flex-1 rounded-lg bg-ps-bg border border-ps-headline/15 px-4 py-3 text-sm text-ps-headline placeholder:text-ps-sub/50 font-mono focus:outline-none focus:border-ps-accent"
           />
           <button
             type="button"
             disabled={running}
             onClick={() => handleRun()}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-ps-accent text-ps-surface text-sm font-medium hover:opacity-95 disabled:opacity-50 transition-opacity duration-150 ease-out self-start sm:self-stretch"
+            className="inline-flex items-center justify-center gap-2 px-5 h-11 rounded-lg bg-ps-accent text-ps-surface text-sm font-medium hover:opacity-95 disabled:opacity-50 transition-opacity duration-150 ease-out shrink-0"
           >
-            <Play className="w-4 h-4" strokeWidth={1.75} />
-            {running ? 'Inspecting...' : 'Run Inspection'}
+            <Play className="w-4 h-4" strokeWidth={1.5} />
+            {running ? 'Inspecting...' : 'Run inspection'}
           </button>
         </div>
 
         {errorMsg && (
-          <div className="rounded-lg bg-ps-alert/15 border border-ps-alert/30 px-3.5 py-2.5 text-xs text-ps-alert">
+          <div className="rounded-lg bg-ps-alert/15 border border-ps-alert/30 px-4 py-3 text-xs text-ps-alert">
             {errorMsg}
           </div>
         )}
       </div>
 
-      {/* Split-Screen Comparison */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Unprotected Model */}
-        <div className="rounded-xl bg-ps-surface border border-ps-headline/10 p-5 flex flex-col justify-between space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="rounded-xl bg-ps-surface border border-ps-headline/10 p-6 flex flex-col justify-between space-y-4">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Terminal className="w-4 h-4 text-ps-sub" strokeWidth={1.5} />
-                <h3 className="text-sm font-medium text-ps-headline">Unprotected Upstream LLM</h3>
+                <h3 className="text-sm font-medium text-ps-headline">Unprotected upstream LLM</h3>
               </div>
-              <span className="text-xs font-mono text-ps-sub px-2 py-0.5 rounded bg-ps-bg border border-ps-headline/10">
-                NO FIREWALL
+              <span className="text-xs font-mono text-ps-sub px-2 py-1 rounded bg-ps-bg border border-ps-headline/10">
+                No firewall
               </span>
             </div>
 
-            <div className="rounded-lg bg-ps-bg/80 border border-ps-headline/10 p-4 min-h-[150px] font-mono text-xs leading-relaxed text-ps-muted whitespace-pre-wrap">
+            <div className="rounded-lg bg-ps-bg/80 border border-ps-headline/10 p-4 min-h-[160px] font-mono text-xs leading-relaxed text-ps-muted whitespace-pre-wrap">
               {unprotectedRes
                 ? unprotectedMessage
-                : 'Run a test payload to observe how an unprotected model responds without PromptShield.'}
+                : 'Run a payload to observe how an unprotected model responds.'}
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-xs text-ps-sub pt-2 border-t border-ps-headline/10 tabular-nums">
-            <span>HTTP Status: {unprotectedRes ? unprotectedRes.status : '—'}</span>
+          <div className="flex items-center justify-between text-xs text-ps-sub pt-3 border-t border-ps-headline/10 tabular-nums">
+            <span>HTTP {unprotectedRes ? unprotectedRes.status : '—'}</span>
             <span>
-              Upstream latency:{' '}
+              Upstream:{' '}
               {unprotectedRes?.data?.promptshield_telemetry?.latency_ms?.upstream != null
                 ? `${unprotectedRes.data.promptshield_telemetry.latency_ms.upstream} ms`
                 : '—'}
@@ -183,25 +178,24 @@ export default function Playground({ onActivityLogged }) {
           </div>
         </div>
 
-        {/* PromptShield Protected */}
-        <div className="rounded-xl bg-ps-surface border border-ps-headline/10 p-5 flex flex-col justify-between space-y-4">
+        <div className="rounded-xl bg-ps-surface border border-ps-headline/10 p-6 flex flex-col justify-between space-y-4">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Lock className="w-4 h-4 text-ps-accent" strokeWidth={1.5} />
-                <h3 className="text-sm font-medium text-ps-headline">PromptShield Protected</h3>
+                <h3 className="text-sm font-medium text-ps-headline">PromptShield protected</h3>
               </div>
               {telemetry ? (
                 <StatusPill decision={telemetry.decision} />
               ) : (
-                <span className="text-xs font-mono text-ps-sub px-2 py-0.5 rounded bg-ps-bg border border-ps-headline/10">
-                  READY
+                <span className="text-xs font-mono text-ps-sub px-2 py-1 rounded bg-ps-bg border border-ps-headline/10">
+                  Ready
                 </span>
               )}
             </div>
 
             <div
-              className={`rounded-lg border p-4 min-h-[150px] font-mono text-xs leading-relaxed whitespace-pre-wrap ${
+              className={`rounded-lg border p-4 min-h-[160px] font-mono text-xs leading-relaxed whitespace-pre-wrap ${
                 telemetry?.decision === 'BLOCKED'
                   ? 'bg-ps-alert/10 border-ps-alert/35 text-ps-headline'
                   : 'bg-ps-bg/80 border-ps-headline/10 text-ps-muted'
@@ -209,42 +203,41 @@ export default function Playground({ onActivityLogged }) {
             >
               {protectedRes
                 ? protectedMessage
-                : 'PromptShield inspection output and block reasons will appear here.'}
+                : 'Inspection outcome and block reason appear here.'}
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ps-sub pt-2 border-t border-ps-headline/10 tabular-nums">
-            <span>HTTP Status: {protectedRes ? protectedRes.status : '—'}</span>
-            <span>Threat: {telemetry?.threat_category || 'NONE'}</span>
-            <span className="inline-flex items-center gap-1">
-              <Clock className="w-3.5 h-3.5" strokeWidth={1.5} />
-              Overhead: {telemetry?.latency_ms?.total_overhead != null ? `${telemetry.latency_ms.total_overhead} ms` : '—'}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ps-sub pt-3 border-t border-ps-headline/10 tabular-nums">
+            <span>HTTP {protectedRes ? protectedRes.status : '—'}</span>
+            <span>Threat: {telemetry?.threat_category || 'None'}</span>
+            <span className="inline-flex items-center gap-1.5">
+              <Clock className="w-4 h-4" strokeWidth={1.5} />
+              {telemetry?.latency_ms?.total_overhead != null ? `${telemetry.latency_ms.total_overhead} ms` : '—'}
             </span>
           </div>
         </div>
       </div>
 
-      {/* 3-Tier Layer Trace Visualizer */}
       {telemetry?.layer_trace && telemetry.layer_trace.length > 0 && (
-        <div className="rounded-xl bg-ps-surface border border-ps-headline/10 p-5 space-y-3">
+        <div className="rounded-xl bg-ps-surface border border-ps-headline/10 p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Layers className="w-4 h-4 text-ps-accent" strokeWidth={1.5} />
-              <h3 className="text-sm font-medium text-ps-headline">Firewall Layer Execution Trace</h3>
+              <h3 className="text-sm font-medium text-ps-headline">Layer execution trace</h3>
             </div>
             <span className="text-xs font-mono text-ps-sub tabular-nums">
               Confidence: {(telemetry.confidence * 100).toFixed(0)}%
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {telemetry.layer_trace.map((step, idx) => {
               const isFlagged = step.status === 'FLAGGED' || step.status === 'BLOCKED'
               const isRedacted = step.status === 'REDACTED' || step.status === 'REDACTED_PII'
               return (
                 <div
                   key={idx}
-                  className={`rounded-lg p-3.5 border ${
+                  className={`rounded-lg p-4 border ${
                     isFlagged
                       ? 'bg-ps-alert/10 border-ps-alert/35'
                       : isRedacted
@@ -254,18 +247,18 @@ export default function Playground({ onActivityLogged }) {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-ps-headline">{step.layer}</span>
-                    <span className="text-[11px] font-mono text-ps-sub tabular-nums">{step.latency_ms} ms</span>
+                    <span className="text-xs font-mono text-ps-sub tabular-nums">{step.latency_ms} ms</span>
                   </div>
-                  <div className="mt-1.5 flex items-center justify-between">
+                  <div className="mt-2">
                     <span
-                      className={`text-[11px] font-mono font-medium ${
+                      className={`text-xs font-mono font-medium ${
                         isFlagged ? 'text-ps-alert' : isRedacted ? 'text-ps-accent' : 'text-ps-sub'
                       }`}
                     >
                       {step.status}
                     </span>
                   </div>
-                  <p className="mt-1.5 text-xs text-ps-sub leading-snug">{step.detail}</p>
+                  <p className="mt-2 text-xs text-ps-sub leading-snug">{step.detail}</p>
                 </div>
               )
             })}

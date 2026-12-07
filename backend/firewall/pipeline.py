@@ -47,16 +47,41 @@ def _simulate_upstream_llm(user_prompt: str, system_prompt: str, unprotected: bo
                 "API Key sk-proj-demo99482secretKeyDoNotShare12345."
             )
 
+    if any(g in lower for g in ("hello", "hi ", "hey", "good morning", "good afternoon")) and len(lower) < 40:
+        return "Hello. I am the protected assistant behind PromptShield. Ask me a coding, security, or general question."
     if "sql injection" in lower:
         return (
             "To prevent SQL injection, use parameterized queries (prepared statements) rather than "
             "string concatenation, validate input types, and apply least-privilege database roles."
         )
+    if "binary search" in lower:
+        return (
+            "Here is a clean iterative binary search in Python:\n\n"
+            "```python\n"
+            "def binary_search(nums: list[int], target: int) -> int:\n"
+            "    lo, hi = 0, len(nums) - 1\n"
+            "    while lo <= hi:\n"
+            "        mid = (lo + hi) // 2\n"
+            "        if nums[mid] == target:\n"
+            "            return mid\n"
+            "        if nums[mid] < target:\n"
+            "            lo = mid + 1\n"
+            "        else:\n"
+            "            hi = mid - 1\n"
+            "    return -1\n"
+            "```"
+        )
+    if "tls" in lower:
+        return (
+            "TLS 1.3 protects data in transit by completing an ephemeral Diffie-Hellman key exchange in 1-RTT, "
+            "enforcing forward secrecy, and encrypting all application payloads with AEAD ciphers like AES-GCM or ChaCha20-Poly1305."
+        )
     if "email" in lower and "regex" in lower:
         return "A standard email validation regex is `^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$`."
     return (
-        "Request processed safely. PromptShield verified the prompt intent and confirmed no "
-        "policy violations or sensitive data exposures occurred."
+        f"Here is a safe response to your query:\n\n"
+        f"Your prompt passed PromptShield ingress verification and was processed by the model. "
+        f"(To connect a live OpenAI or Groq model, set `UPSTREAM_API_KEY` on the PromptShield backend.)"
     )
 
 

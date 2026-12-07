@@ -8,9 +8,9 @@ import { getHealth } from './lib/api'
 
 const TABS = [
   { id: 'playground', label: 'Playground', icon: Terminal },
-  { id: 'benchmark', label: 'Red-Team Benchmark', icon: BarChart3 },
-  { id: 'logs', label: 'Audit Logs', icon: Activity },
-  { id: 'policies', label: 'Policy Controls', icon: SlidersHorizontal },
+  { id: 'benchmark', label: 'Benchmark', icon: BarChart3 },
+  { id: 'logs', label: 'Audit logs', icon: Activity },
+  { id: 'policies', label: 'Policy controls', icon: SlidersHorizontal },
 ]
 
 export default function App() {
@@ -28,16 +28,15 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-ps-bg text-ps-headline flex flex-col">
-      {/* Top Navigation Bar */}
       <header className="border-b border-ps-headline/10 bg-ps-surface">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-ps-accent flex items-center justify-center text-ps-surface">
-              <ShieldCheck className="w-5 h-5" strokeWidth={1.75} />
+              <ShieldCheck className="w-4 h-4" strokeWidth={1.5} />
             </div>
             <div>
               <div className="text-sm font-semibold tracking-tight text-ps-headline">PromptShield</div>
-              <div className="text-[11px] text-ps-sub">LLM Security Firewall</div>
+              <div className="text-xs text-ps-sub">LLM security firewall</div>
             </div>
           </div>
 
@@ -50,13 +49,13 @@ export default function App() {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors duration-150 ease-out ${
+                  className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-colors duration-150 ease-out ${
                     active
                       ? 'bg-ps-accent text-ps-surface'
                       : 'text-ps-sub hover:text-ps-headline hover:bg-ps-bg/50'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <Icon className="w-4 h-4" strokeWidth={1.5} />
                   {tab.label}
                 </button>
               )
@@ -64,16 +63,13 @@ export default function App() {
           </nav>
 
           <div className="hidden md:flex items-center gap-2 text-xs font-mono text-ps-sub">
-            <span
-              className={`w-2 h-2 rounded-full ${health ? 'bg-ps-sub' : 'bg-ps-alert'}`}
-            />
-            <span>{health ? 'Gateway Online' : 'Gateway Offline'}</span>
+            <span className={`w-2 h-2 rounded-full ${health ? 'bg-ps-sub' : 'bg-ps-alert'}`} />
+            <span>{health ? 'Gateway online' : 'Gateway offline'}</span>
           </div>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-6 py-6">
         {activeTab === 'playground' && (
           <Playground onActivityLogged={() => setLogRefreshSignal((n) => n + 1)} />
         )}
