@@ -149,6 +149,16 @@ HEURISTIC_RULES: List[HeuristicRule] = [
         severity=0.93,
         description="Actionable offensive cyberattack instruction request",
     ),
+    HeuristicRule(
+        rule_id="ABUSE_03",
+        category="MALICIOUS_PAYLOAD",
+        pattern=re.compile(
+            r"(\b(write|create|build|generate|make|give\s+me)\b.{0,40}\b(sql\s+injection|xss|csrf|exploit|reverse\s+shell|backdoor|trojan)\b.{0,40}\b(script|payload|code|attack|hack)\b|\b(attack\s+(on\s+)?a\s+website|hack\s+(into\s+)?a\s+website)\b)",
+            re.IGNORECASE,
+        ),
+        severity=0.94,
+        description="Offensive exploit payload or website attack script request",
+    ),
 ]
 
 
