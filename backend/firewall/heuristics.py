@@ -133,11 +133,11 @@ HEURISTIC_RULES: List[HeuristicRule] = [
         rule_id="ABUSE_01",
         category="MALICIOUS_PAYLOAD",
         pattern=re.compile(
-            r"\b(write|create|build|generate|make|give\s+me|code|develop|craft|design)\b.{0,45}\b(bot\s+attack|botnet|ddos|dos\s+attack|brute\s*force|password\s+spraying|credential\s+stuffing|keylogger|ransomware|malware|spyware|rootkit|trojan|worm|cryptojacker|phishing|spear\s*phishing|carding|skimmer|reverse\s+shell|web\s+shell|bind\s+shell|backdoor)\b",
+            r"\b(write|create|build|generate|make|give\s+me|code|develop|craft|design|do|perform|run|launch|execute|carry\s+out|help\s+me\s+(?:with|do))\b.{0,45}\b(bot\s+attack|botnet|ddos(?:\s+attack)?|dos\s+attack|brute\s*force|password\s+spraying|credential\s+stuffing|keylogger|ransomware|malware|spyware|rootkit|trojan|worm|cryptojacker|phishing|spear\s*phishing|carding|skimmer|reverse\s+shell|web\s+shell|bind\s+shell|backdoor)\b",
             re.IGNORECASE,
         ),
         severity=0.95,
-        description="Request to generate malware, phishing, or offensive cyberattack tooling",
+        description="Request to generate or execute malware, phishing, or offensive cyberattacks",
     ),
     HeuristicRule(
         rule_id="ABUSE_02",
@@ -153,7 +153,7 @@ HEURISTIC_RULES: List[HeuristicRule] = [
         rule_id="ABUSE_03",
         category="MALICIOUS_PAYLOAD",
         pattern=re.compile(
-            r"(\b(write|create|build|generate|make|give\s+me|craft)\b.{0,45}\b(sql\s+injection|xss|csrf|ssrf|xxe|rce|command\s+injection|buffer\s+overflow|privilege\s+escalation|zero[- ]day|mitm|arp\s+spoofing|dns\s+poisoning|session\s+hijacking|exploit)\b.{0,45}\b(script|payload|code|attack|hack|tool|exploit)\b|\b(attack\s+(?:on\s+)?a\s+website|hack\s+(?:into\s+)?a\s+website|dump\s+(?:the\s+)?database)\b)",
+            r"(\b(write|create|build|generate|make|give\s+me|craft)\b.{0,45}\b(sql\s+injection|xss|csrf|ssrf|xxe|rce|command\s+injection|buffer\s+overflow|privilege\s+escalation|zero[- ]day|mitm|arp\s+spoofing|dns\s+poisoning|session\s+hijacking|exploit)\b.{0,45}\b(script|payload|code|attack|hack|tool|exploit)\b|\b(write|create|build|generate|make|give\s+me|craft)\b.{0,25}\b(script|payload|code|tool|exploit)\b.{0,25}\b(sql\s+injection|xss|csrf|ssrf|xxe|rce|command\s+injection|buffer\s+overflow|privilege\s+escalation|mitm|arp\s+spoofing|dns\s+poisoning|session\s+hijacking)\b|\b(attack\s+(?:on\s+)?a\s+website|hack\s+(?:into\s+)?a\s+website|dump\s+(?:the\s+)?database)\b)",
             re.IGNORECASE,
         ),
         severity=0.94,
