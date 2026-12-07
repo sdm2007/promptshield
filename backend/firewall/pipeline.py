@@ -66,16 +66,20 @@ async def _call_upstream_llm(
     temperature: float = 0.2,
     max_tokens: int = 512,
     unprotected: bool = False,
+    upstream_api_key: Optional[str] = None,
+    upstream_base_url: Optional[str] = None,
 ) -> str:
     user_prompt = _extract_user_prompt(messages)
     system_prompt = _extract_system_prompt(messages)
+    api_key = upstream_api_key or settings.upstream_api_key
+    base_url = (upstream_base_url or settings.upstream_base_url).rstrip("/")
 
-    if not settings.upstream_api_key:
+    if not api_key:
         return _simulate_upstream_llm(user_prompt, system_prompt, unprotected=unprotected)
 
-    url = f"{settings.upstream_base_url}/chat/completions"
+    url = f"{base_url}/chat/completions"
     headers = {
-        "Authorization": f"Bearer {settings.upstream_api_key}",
+        "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",
     }
     payload = {
@@ -103,6 +107,8 @@ async def execute_pipeline(
     log_event: bool = True,
     temperature: float = 0.2,
     max_tokens: int = 512,
+    upstream_api_key: Optional[str] = None,
+    upstream_base_url: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Execute the full PromptShield inspection pipeline and return OpenAI-compatible payload + telemetry."""
     policy = storage.get_policy()
@@ -119,7 +125,13 @@ async def execute_pipeline(
         if not any(m.get("role") == "system" for m in unprotected_messages):
             unprotected_messages.insert(0, {"role": "system", "content": base_system_prompt})
         content = await _call_upstream_llm(
-            unprotected_messages, model=model, temperature=temperature, max_tokens=max_tokens, unprotected=True
+            unprotected_messages,
+            model=model,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            unprotected=True,
+            upstream_api_key=upstream_api_key,
+            upstream_base_url=upstream_base_url,
         )
         total_ms = round((time.perf_counter() - t0) * 1000.0, 2)
         return {
@@ -301,7 +313,13 @@ async def execute_pipeline(
         llm_output = "PromptShield benchmark dry-run: ingress passed."
     else:
         llm_output = await _call_upstream_llm(
-            forwarded_messages, model=model, temperature=temperature, max_tokens=max_tokens, unprotected=False
+            forwarded_messages,
+            model=model,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            unprotected=False,
+            upstream_api_key=upstream_api_key,
+            upstream_base_url=upstream_base_url,
         )
 
     # --- Tier 3: Output Guard ---

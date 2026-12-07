@@ -67,10 +67,16 @@ async def health_check() -> Dict[str, Any]:
 @app.post("/v1/chat/completions")
 async def chat_completions(
     body: ChatCompletionRequest,
+    authorization: Optional[str] = Header(default=None, alias="Authorization"),
+    x_upstream_base_url: Optional[str] = Header(default=None, alias="X-Upstream-Base-URL"),
     x_firewall_mode: Optional[str] = Header(default=None, alias="X-Firewall-Mode"),
     x_bypass_firewall: Optional[str] = Header(default=None, alias="X-Bypass-Firewall"),
 ) -> JSONResponse:
     bypass = (x_bypass_firewall or "").lower() in ("1", "true", "yes")
+    caller_key = None
+    if authorization and authorization.lower().startswith("bearer "):
+        caller_key = authorization.split(" ", 1)[1].strip() or None
+
     result = await execute_pipeline(
         messages=[m.model_dump() for m in body.messages],
         model=body.model,
@@ -78,6 +84,8 @@ async def chat_completions(
         bypass_firewall=bypass,
         temperature=body.temperature,
         max_tokens=body.max_tokens,
+        upstream_api_key=caller_key,
+        upstream_base_url=x_upstream_base_url,
     )
     status_code = int(result.pop("http_status", 200))
     return JSONResponse(status_code=status_code, content=result)
